@@ -1,50 +1,199 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect } from 'react';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../../../app/navigation/types';
-import { useAppTheme } from '../../../shared/hooks/reduxHooks';
+import { AppIcon } from '../../../shared/components/AppIcon';
+import { EmptyState } from '../../../shared/components/EmptyState';
+import { ErrorState } from '../../../shared/components/ErrorState';
+import { LoadingState } from '../../../shared/components/LoadingState';
+import {
+  useAppDispatch,
+  useAppSelector,
+  useAppTheme,
+} from '../../../shared/hooks/reduxHooks';
+import { toggleAndPersistTheme } from '../../../shared/theme/themeSlice';
+import { logoutThunk } from '../../auth/authSlice';
+import { TeamCard } from '../components/TeamCard';
+import { fetchTeamsThunk } from '../sportsSlice';
+import type { TeamItem } from '../types';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'HomeList'>;
 
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) {
+    return 'Good morning';
+  }
+  if (hour < 18) {
+    return 'Good afternoon';
+  }
+  return 'Good evening';
+}
+
 export function HomeScreen({ navigation }: Props) {
   const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
+
+  const user = useAppSelector(state => state.auth.user);
+  const { teams, isLoading, isRefreshing, error } = useAppSelector(
+    state => state.sports,
+  );
+
+  useEffect(() => {
+    dispatch(fetchTeamsThunk());
+  }, [dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    dispatch(fetchTeamsThunk({ isRefresh: true }));
+  }, [dispatch]);
+
+  const handleRetry = useCallback(() => {
+    dispatch(fetchTeamsThunk());
+  }, [dispatch]);
+
+  const renderTeam = useCallback(
+    ({ item }: { item: TeamItem }) => (
+      <TeamCard
+        team={item}
+        isFavourite={false}
+        onPress={() => navigation.navigate('Details', { itemId: item.idTeam })}
+      />
+    ),
+    [navigation],
+  );
+
+  const renderContent = () => {
+    if (isLoading && teams.length === 0) {
+      return <LoadingState message="Loading Premier League teams..." />;
+    }
+
+    if (error && teams.length === 0) {
+      return <ErrorState message={error} onRetry={handleRetry} />;
+    }
+
+    if (teams.length === 0) {
+      return (
+        <EmptyState
+          iconName="shield"
+          title="No teams available"
+          subtitle="Pull down to refresh and load the latest teams."
+        />
+      );
+    }
+
+    return (
+      <FlatList
+        data={teams}
+        keyExtractor={item => item.idTeam}
+        renderItem={renderTeam}
+        contentContainerStyle={{
+          paddingHorizontal: theme.spacing.md,
+          paddingBottom: theme.spacing.lg,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
+      />
+    );
+  };
 
   return (
     <View
       style={[
         styles.container,
-        { backgroundColor: theme.colors.background, padding: theme.spacing.lg },
+        {
+          backgroundColor: theme.colors.background,
+          paddingTop: insets.top,
+        },
       ]}
     >
-      <Text style={[theme.typography.h2, { color: theme.colors.textPrimary }]}>
-        Sports Discovery
-      </Text>
-      <Text
+      <View
         style={[
-          theme.typography.body,
-          { color: theme.colors.textSecondary, marginTop: theme.spacing.sm },
-        ]}
-      >
-        Home Screen (Step 5 will integrate TheSportsDB API)
-      </Text>
-
-      <Pressable
-        onPress={() => navigation.navigate('Details', { itemId: '133604' })}
-        style={[
-          styles.button,
+          styles.header,
           {
-            backgroundColor: theme.colors.primary,
-            borderRadius: theme.borderRadius.md,
-            minHeight: theme.touchTarget.minSize,
-            marginTop: theme.spacing.lg,
-            paddingHorizontal: theme.spacing.lg,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.md,
           },
         ]}
       >
-        <Text style={[theme.typography.button, { color: theme.colors.primaryContrast }]}>
-          Open Sample Details
-        </Text>
-      </Pressable>
+        <View style={styles.greetingContainer}>
+          <Text
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.textSecondary },
+            ]}
+          >
+            {getGreeting()}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={[theme.typography.h2, { color: theme.colors.textPrimary }]}
+          >
+            Hi, {user?.firstName ?? user?.username ?? 'Player'} 👋
+          </Text>
+        </View>
+
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => dispatch(toggleAndPersistTheme(!theme.isDark))}
+            accessibilityLabel="Toggle dark mode"
+            style={[
+              styles.headerButton,
+              {
+                minWidth: theme.touchTarget.minSize,
+                minHeight: theme.touchTarget.minSize,
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.borderRadius.full,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <AppIcon
+              name={theme.isDark ? 'sun' : 'moon'}
+              size={20}
+              color={theme.colors.textPrimary}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={() => dispatch(logoutThunk())}
+            accessibilityLabel="Log out"
+            style={[
+              styles.headerButton,
+              {
+                minWidth: theme.touchTarget.minSize,
+                minHeight: theme.touchTarget.minSize,
+                backgroundColor: theme.colors.surface,
+                borderRadius: theme.borderRadius.full,
+                borderColor: theme.colors.border,
+                marginLeft: theme.spacing.sm,
+              },
+            ]}
+          >
+            <AppIcon
+              name="log-out"
+              size={20}
+              color={theme.colors.textPrimary}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      {renderContent()}
     </View>
   );
 }
@@ -52,10 +201,23 @@ export function HomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
   },
-  button: {
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  greetingContainer: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerButton: {
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
   },
 });

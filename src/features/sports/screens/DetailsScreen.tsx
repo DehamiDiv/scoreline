@@ -1,40 +1,395 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../../../app/navigation/types';
-import { useAppTheme } from '../../../shared/hooks/reduxHooks';
+import { AppIcon } from '../../../shared/components/AppIcon';
+import { ErrorState } from '../../../shared/components/ErrorState';
+import { LoadingState } from '../../../shared/components/LoadingState';
+import {
+  useAppDispatch,
+  useAppSelector,
+  useAppTheme,
+} from '../../../shared/hooks/reduxHooks';
+import { clearSelectedTeam, fetchTeamDetailsThunk } from '../sportsSlice';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Details'>;
 
-export function DetailsScreen({ route }: Props) {
-  const { itemId } = route.params;
+interface StatCardProps {
+  iconName: string;
+  label: string;
+  value: string;
+}
+
+function StatCard({ iconName, label, value }: StatCardProps) {
   const theme = useAppTheme();
 
   return (
     <View
       style={[
-        styles.container,
-        { backgroundColor: theme.colors.background, padding: theme.spacing.lg },
+        styles.statCard,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+          borderRadius: theme.borderRadius.lg,
+          padding: theme.spacing.md,
+        },
       ]}
     >
-      <Text style={[theme.typography.h2, { color: theme.colors.textPrimary }]}>
-        Item Details
-      </Text>
+      <View style={styles.statHeader}>
+        <AppIcon
+          name={iconName}
+          size={14}
+          color={theme.colors.textSecondary}
+        />
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: theme.colors.textSecondary, marginLeft: theme.spacing.xs },
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
       <Text
+        numberOfLines={2}
         style={[
-          theme.typography.body,
-          { color: theme.colors.textSecondary, marginTop: theme.spacing.sm },
+          theme.typography.bodySmall,
+          styles.statValue,
+          { color: theme.colors.textPrimary, marginTop: theme.spacing.xs },
         ]}
       >
-        Loaded item ID: {itemId}
+        {value}
       </Text>
     </View>
+  );
+}
+
+export function DetailsScreen({ route, navigation }: Props) {
+  const { itemId } = route.params;
+  const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const { selectedTeam, teams, isDetailsLoading, detailsError } =
+    useAppSelector(state => state.sports);
+
+  const loadDetails = useCallback(() => {
+    dispatch(fetchTeamDetailsThunk(itemId));
+  }, [dispatch, itemId]);
+
+  useEffect(() => {
+    setImageFailed(false);
+    loadDetails();
+    return () => {
+      dispatch(clearSelectedTeam());
+    };
+  }, [dispatch, loadDetails]);
+
+  const cachedMatch = teams.find(item => item.idTeam === itemId);
+  const team =
+    selectedTeam?.idTeam === itemId ? selectedTeam : cachedMatch ?? null;
+
+  if (isDetailsLoading && !team) {
+    return (
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: theme.colors.background,
+            paddingTop: insets.top,
+          },
+        ]}
+      >
+        <LoadingState message="Loading team details..." />
+      </View>
+    );
+  }
+
+  if (detailsError && !team) {
+    return (
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: theme.colors.background,
+            paddingTop: insets.top,
+          },
+        ]}
+      >
+        <ErrorState message={detailsError} onRetry={loadDetails} />
+      </View>
+    );
+  }
+
+  if (!team) {
+    return (
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: theme.colors.background,
+            paddingTop: insets.top,
+          },
+        ]}
+      >
+        <ErrorState message="Team not found." onRetry={loadDetails} />
+      </View>
+    );
+  }
+
+  const initials = (
+    team.strTeamShort || team.strTeam.slice(0, 3)
+  ).toUpperCase();
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      contentContainerStyle={{
+        paddingTop: insets.top + theme.spacing.sm,
+        paddingHorizontal: theme.spacing.md,
+        paddingBottom: theme.spacing.xl,
+      }}
+    >
+      <View
+        style={[
+          styles.heroCard,
+          {
+            backgroundColor: theme.colors.primary,
+            borderRadius: theme.borderRadius.lg,
+            padding: theme.spacing.lg,
+          },
+        ]}
+      >
+        <View style={styles.heroTopRow}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+            style={[
+              styles.heroIconBtn,
+              {
+                minWidth: theme.touchTarget.minSize,
+                minHeight: theme.touchTarget.minSize,
+              },
+            ]}
+          >
+            <AppIcon
+              name="arrow-left"
+              size={20}
+              color={theme.colors.primaryContrast}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityLabel="Favourite team"
+            style={[
+              styles.heroIconBtn,
+              {
+                minWidth: theme.touchTarget.minSize,
+                minHeight: theme.touchTarget.minSize,
+              },
+            ]}
+          >
+            <AppIcon
+              name="heart"
+              size={20}
+              color={theme.colors.primaryContrast}
+            />
+          </Pressable>
+        </View>
+
+        <View style={styles.heroCenter}>
+          <View style={styles.heroBadgeBox}>
+            {team.strBadge && !imageFailed ? (
+              <Image
+                source={{ uri: team.strBadge }}
+                style={styles.heroBadgeImage}
+                resizeMode="contain"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <Text
+                style={[
+                  theme.typography.h3,
+                  { color: theme.colors.primaryContrast },
+                ]}
+              >
+                {initials}
+              </Text>
+            )}
+          </View>
+
+          <Text
+            style={[
+              theme.typography.h2,
+              styles.heroTitle,
+              {
+                color: theme.colors.primaryContrast,
+                marginTop: theme.spacing.md,
+              },
+            ]}
+          >
+            {team.strTeam}
+          </Text>
+
+          <Text
+            style={[
+              theme.typography.bodySmall,
+              styles.heroSubtitle,
+              {
+                color: theme.colors.primaryContrast,
+                marginTop: theme.spacing.xs,
+              },
+            ]}
+          >
+            {[team.strLeague, team.strCountry].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+      </View>
+
+      <View style={[styles.statsGrid, { marginTop: theme.spacing.md }]}>
+        <StatCard
+          iconName="flag"
+          label="Country"
+          value={team.strCountry || 'N/A'}
+        />
+        <StatCard
+          iconName="calendar"
+          label="Formed"
+          value={team.intFormedYear || 'N/A'}
+        />
+        <StatCard
+          iconName="map-pin"
+          label="Stadium"
+          value={team.strStadium || 'N/A'}
+        />
+        <StatCard
+          iconName="users"
+          label="Capacity"
+          value={
+            team.intStadiumCapacity
+              ? Number(team.intStadiumCapacity).toLocaleString()
+              : 'N/A'
+          }
+        />
+      </View>
+
+      <View
+        style={[
+          styles.aboutCard,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
+            borderRadius: theme.borderRadius.lg,
+            padding: theme.spacing.md,
+            marginTop: theme.spacing.md,
+          },
+        ]}
+      >
+        <View style={styles.aboutHeader}>
+          <AppIcon name="info" size={18} color={theme.colors.primary} />
+          <Text
+            style={[
+              theme.typography.h3,
+              { color: theme.colors.textPrimary, marginLeft: theme.spacing.sm },
+            ]}
+          >
+            About
+          </Text>
+        </View>
+        <Text
+          style={[
+            theme.typography.bodySmall,
+            styles.aboutText,
+            {
+              color: theme.colors.textSecondary,
+              marginTop: theme.spacing.sm,
+            },
+          ]}
+        >
+          {team.strDescriptionEN?.trim() ||
+            'No description available for this team.'}
+        </Text>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  heroCard: {
+    overflow: 'hidden',
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heroIconBtn: {
+    borderRadius: 24,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  heroCenter: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  heroBadgeBox: {
+    width: 84,
+    height: 84,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 10,
+  },
+  heroBadgeImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroTitle: {
+    textAlign: 'center',
+  },
+  heroSubtitle: {
+    textAlign: 'center',
+    opacity: 0.9,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  statCard: {
+    width: '48%',
+    borderWidth: 1,
+  },
+  statHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statValue: {
+    fontWeight: '700',
+  },
+  aboutCard: {
+    borderWidth: 1,
+  },
+  aboutHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  aboutText: {
+    lineHeight: 22,
   },
 });
