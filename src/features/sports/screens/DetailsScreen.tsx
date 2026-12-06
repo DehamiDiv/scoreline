@@ -19,6 +19,7 @@ import {
   useAppTheme,
 } from '../../../shared/hooks/reduxHooks';
 import { clearSelectedTeam, fetchTeamDetailsThunk } from '../sportsSlice';
+import { toggleFavouriteThunk } from '../../favourites/favouritesSlice';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Details'>;
 
@@ -81,6 +82,7 @@ export function DetailsScreen({ route, navigation }: Props) {
 
   const { selectedTeam, teams, isDetailsLoading, detailsError } =
     useAppSelector(state => state.sports);
+  const favouriteItems = useAppSelector(state => state.favourites.items);
 
   const loadDetails = useCallback(() => {
     dispatch(fetchTeamDetailsThunk(itemId));
@@ -149,6 +151,7 @@ export function DetailsScreen({ route, navigation }: Props) {
   const initials = (
     team.strTeamShort || team.strTeam.slice(0, 3)
   ).toUpperCase();
+  const isFavourite = favouriteItems.some(fav => fav.idTeam === team.idTeam);
 
   return (
     <ScrollView
@@ -189,7 +192,10 @@ export function DetailsScreen({ route, navigation }: Props) {
           </Pressable>
 
           <Pressable
-            accessibilityLabel="Favourite team"
+            onPress={() => dispatch(toggleFavouriteThunk(team))}
+            accessibilityLabel={
+              isFavourite ? 'Remove from favourites' : 'Add to favourites'
+            }
             style={[
               styles.heroIconBtn,
               {
@@ -201,7 +207,11 @@ export function DetailsScreen({ route, navigation }: Props) {
             <AppIcon
               name="heart"
               size={20}
-              color={theme.colors.primaryContrast}
+              color={
+                isFavourite
+                  ? theme.colors.favourite
+                  : theme.colors.primaryContrast
+              }
             />
           </Pressable>
         </View>

@@ -21,6 +21,7 @@ import {
 } from '../../../shared/hooks/reduxHooks';
 import { toggleAndPersistTheme } from '../../../shared/theme/themeSlice';
 import { logoutThunk } from '../../auth/authSlice';
+import { toggleFavouriteThunk } from '../../favourites/favouritesSlice';
 import { TeamCard } from '../components/TeamCard';
 import { fetchTeamsThunk } from '../sportsSlice';
 import type { TeamItem } from '../types';
@@ -47,6 +48,7 @@ export function HomeScreen({ navigation }: Props) {
   const { teams, isLoading, isRefreshing, error } = useAppSelector(
     state => state.sports,
   );
+  const favouriteItems = useAppSelector(state => state.favourites.items);
 
   useEffect(() => {
     dispatch(fetchTeamsThunk());
@@ -61,14 +63,20 @@ export function HomeScreen({ navigation }: Props) {
   }, [dispatch]);
 
   const renderTeam = useCallback(
-    ({ item }: { item: TeamItem }) => (
-      <TeamCard
-        team={item}
-        isFavourite={false}
-        onPress={() => navigation.navigate('Details', { itemId: item.idTeam })}
-      />
-    ),
-    [navigation],
+    ({ item }: { item: TeamItem }) => {
+      const isFav = favouriteItems.some(fav => fav.idTeam === item.idTeam);
+      return (
+        <TeamCard
+          team={item}
+          isFavourite={isFav}
+          onPress={() =>
+            navigation.navigate('Details', { itemId: item.idTeam })
+          }
+          onToggleFavourite={() => dispatch(toggleFavouriteThunk(item))}
+        />
+      );
+    },
+    [dispatch, favouriteItems, navigation],
   );
 
   const renderContent = () => {

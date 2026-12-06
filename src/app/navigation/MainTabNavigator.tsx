@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { HomeNavigator } from './HomeNavigator';
 import { FavouritesScreen } from '../../features/favourites/screens/FavouritesScreen';
+import { loadFavouritesThunk } from '../../features/favourites/favouritesSlice';
 import { AppIcon } from '../../shared/components/AppIcon';
-import { useAppTheme } from '../../shared/hooks/reduxHooks';
+import { useAppDispatch, useAppTheme } from '../../shared/hooks/reduxHooks';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -18,6 +19,11 @@ function renderFavouritesIcon({ color, size }: { color: string; size: number }) 
 
 export function MainTabNavigator() {
   const theme = useAppTheme();
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    dispatch(loadFavouritesThunk());
+  }, [dispatch]);
 
   return (
     <Tab.Navigator
@@ -28,9 +34,7 @@ export function MainTabNavigator() {
           backgroundColor: theme.colors.surface,
           borderTopColor: theme.colors.border,
         },
-        headerStyle: { backgroundColor: theme.colors.surface },
-        headerTintColor: theme.colors.textPrimary,
-        headerShadowVisible: false,
+        headerShown: false,
       }}
     >
       <Tab.Screen
@@ -38,7 +42,6 @@ export function MainTabNavigator() {
         component={HomeNavigator}
         options={{
           title: 'Home',
-          headerShown: false,
           tabBarIcon: renderHomeIcon,
         }}
       />
