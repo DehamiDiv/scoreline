@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   FlatList,
   Pressable,
@@ -14,16 +14,18 @@ import { AppIcon } from '../../../shared/components/AppIcon';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { ErrorState } from '../../../shared/components/ErrorState';
 import { LoadingState } from '../../../shared/components/LoadingState';
+import { OfflineBanner } from '../../../shared/components/OfflineBanner';
 import {
   useAppDispatch,
   useAppSelector,
   useAppTheme,
 } from '../../../shared/hooks/reduxHooks';
+import { useNetworkStatus } from '../../../shared/hooks/useNetworkStatus';
 import { toggleAndPersistTheme } from '../../../shared/theme/themeSlice';
 import { logoutThunk } from '../../auth/authSlice';
 import { toggleFavouriteThunk } from '../../favourites/favouritesSlice';
 import { TeamCard } from '../components/TeamCard';
-import { fetchTeamsThunk } from '../sportsSlice';
+import { fetchTeamsThunk, loadCachedTeamsThunk } from '../sportsSlice';
 import type { TeamItem } from '../types';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'HomeList'>;
@@ -43,6 +45,8 @@ export function HomeScreen({ navigation }: Props) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
+  const { isOffline } = useNetworkStatus();
+  const wasOfflineRef = useRef(false);
 
   const user = useAppSelector(state => state.auth.user);
   const { teams, isLoading, isRefreshing, error } = useAppSelector(
@@ -51,8 +55,21 @@ export function HomeScreen({ navigation }: Props) {
   const favouriteItems = useAppSelector(state => state.favourites.items);
 
   useEffect(() => {
-    dispatch(fetchTeamsThunk());
+    dispatch(loadCachedTeamsThunk()).then(() => {
+      if (!isOffline) {
+        dispatch(fetchTeamsThunk());
+      }
+    });
+    // Only run initial load on mount; reconnect refresh is handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
+
+  useEffect(() => {
+    if (wasOfflineRef.current && !isOffline) {
+      dispatch(fetchTeamsThunk({ isRefresh: true }));
+    }
+    wasOfflineRef.current = isOffline;
+  }, [dispatch, isOffline]);
 
   const handleRefresh = useCallback(() => {
     dispatch(fetchTeamsThunk({ isRefresh: true }));
@@ -200,6 +217,8 @@ export function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
       </View>
+
+      <OfflineBanner visible={isOffline} />
 
       {renderContent()}
     </View>
