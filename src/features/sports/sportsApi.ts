@@ -1,6 +1,6 @@
 import type { TeamItem } from './types';
 
-const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json/3';
+const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
 
 interface TeamsApiResponse {
   teams: TeamItem[] | null;
