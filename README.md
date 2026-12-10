@@ -1,97 +1,104 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Scoreline — Offline-First Sports Discovery App
 
-# Getting Started
+> **IN3210 Mobile Applications Development · Assignment 2**  
+> **Index Number:** `234059B` · **Domain:** Sports (`9`) · **Twist:** Offline-First (`5`) · **Bonus:** Persisted Dark Mode Toggle
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Scoreline is a cross-platform React Native (TypeScript) discovery app where users authenticate via DummyJSON, browse Premier League teams from **TheSportsDB**, view team details, save favourites, and continue using the app seamlessly without an internet connection.
 
-## Step 1: Start Metro
+---
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Features
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **Authentication & Validation:** Login and Registration powered by DummyJSON (`POST /auth/login` and `POST /users/add`) with `react-hook-form` + `zod` schema validation. Auth tokens are stored securely in **Keychain / Keystore** via `react-native-keychain`.
+- **Typed Navigation:** React Navigation with separate Auth and Main flows, Bottom Tabs (`Home` and `Favourites`), and a `Home → Details` stack passing only `itemId`.
+- **Sports Discovery (TheSportsDB):** Team cards with badges, league/country, stadium, and formed year; Loading, Error (with Retry), and Empty states; dedicated Details screen fetching by `itemId`.
+- **Favourites Persistence:** Add/remove favourites from both Home and Details screens, persisted across app restarts using `AsyncStorage`.
+- **Offline-First Twist:**
+  - Caches the last loaded teams list and all favourites locally.
+  - Displays a dismissible **Offline Banner** (`You are offline. Showing cached data.`) via `@react-native-community/netinfo`.
+  - Automatically refreshes data when connectivity is restored.
+- **Dark Mode (Bonus):** Persisted Light/Dark theme toggle using centralized theme tokens (`colors`, `spacing`, `typography`) and Feather icons (`react-native-vector-icons/Feather`).
 
-```sh
-# Using npm
-npm start
+---
 
-# OR using Yarn
-yarn start
+## Screenshots
+
+> Add your captured device/emulator screenshots to `docs/screenshots/` using the filenames below.
+
+| Login | Home (Light) | Offline Banner |
+| :---: | :---: | :---: |
+| ![Login](docs/screenshots/login.png) | ![Home](docs/screenshots/home.png) | ![Offline](docs/screenshots/offline.png) |
+
+| Team Details | Favourites | Dark Mode |
+| :---: | :---: | :---: |
+| ![Details](docs/screenshots/details.png) | ![Favourites](docs/screenshots/favourites.png) | ![Dark Mode](docs/screenshots/dark-mode.png) |
+
+---
+
+## Architecture Overview
+
+The codebase uses a **feature-based folder structure** that keeps API clients, state management, validation, and UI components decoupled:
+
+```text
+src/
+├── app/
+│   ├── navigation/       # Typed Root, Auth, MainTabs, and Home navigators
+│   └── store.ts          # Redux Toolkit store configuration
+├── features/
+│   ├── auth/             # DummyJSON API, Zod schemas, Keychain helper, authSlice, screens
+│   ├── sports/           # TheSportsDB API, offline cache, sportsSlice, TeamCard, screens
+│   └── favourites/       # favouritesSlice + AsyncStorage persistence, FavouritesScreen
+└── shared/
+    ├── components/       # AppIcon (Feather), FormInput, OfflineBanner, Loading/Error/Empty states
+    ├── hooks/            # Typed Redux hooks (useAppDispatch, useAppSelector, useAppTheme), useNetworkStatus
+    └── theme/            # Light/Dark colors, spacing, touchTarget (48dp), typography, themeSlice
 ```
 
-## Step 2: Build and run your app
+### State Management Choice
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+Scoreline uses **Redux Toolkit** with **`createAsyncThunk`** for async logic (authentication, fetching teams/details, and hydrating/persisting favourites, cache, and theme preferences). Using `createAsyncThunk` keeps all async side effects testable and predictable while allowing explicit fallback to `AsyncStorage` cached data when the device is offline.
 
-### Android
+---
 
-```sh
-# Using npm
-npm run android
+## Key Decisions
 
-# OR using Yarn
-yarn android
+1. **Redux Toolkit + `createAsyncThunk` over RTK Query or Redux-Saga:**  
+   `createAsyncThunk` was chosen because the Offline-First twist requires fine-grained control over caching responses into `AsyncStorage`, falling back to cached team lists/details when offline, and coordinating `react-native-keychain` session restoration—all without the boilerplate of Redux-Saga.
+2. **Feature-Based Folder Structure & Decoupled Layers:**  
+   Grouping files by feature (`auth`, `sports`, `favourites`) rather than file type (`screens/`, `reducers/`) keeps related API clients, slices, schemas, and UI together. Shared primitives (theme tokens, Feather icon wrapper, state views, network hook) live in `src/shared/` for reuse across features.
+3. **Offline-First Caching & Secure Token Separation:**  
+   Auth tokens are stored exclusively in **Keychain/Keystore** (`react-native-keychain`) for security, whereas non-sensitive offline data (last loaded teams, favourites, dark mode preference) is persisted in `AsyncStorage`. `useNetworkStatus` (`NetInfo`) monitors connectivity to show the offline banner and trigger an automatic refresh on reconnection.
+
+---
+
+## Setup & Running Locally
+
+### Prerequisites
+- Node.js `>= 22.11`
+- Android Studio / Android SDK (`ANDROID_HOME` and `platform-tools` configured)
+- JDK 17+
+
+### Installation & Run
+```powershell
+git clone https://github.com/DehamiDiv/scoreline.git
+cd scoreline
+npm install
+npx react-native run-android
 ```
 
-### iOS
+### Verification Commands
+```powershell
+# TypeScript type check
+npx tsc --noEmit
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+# ESLint check
+npm run lint
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+# Jest unit tests
+npm test
 ```
 
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+### Demo Credentials (DummyJSON)
+- **Username:** `emilys`
+- **Password:** `emilyspass`
+*(A quick "Fill Demo Account" button is also provided on the Login screen for testing.)*
