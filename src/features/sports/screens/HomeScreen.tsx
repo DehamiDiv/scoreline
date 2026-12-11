@@ -15,6 +15,7 @@ import { EmptyState } from '../../../shared/components/EmptyState';
 import { ErrorState } from '../../../shared/components/ErrorState';
 import { LoadingState } from '../../../shared/components/LoadingState';
 import { OfflineBanner } from '../../../shared/components/OfflineBanner';
+import { ScorelineLogo } from '../../../shared/components/ScorelineLogo';
 import {
   useAppDispatch,
   useAppSelector,
@@ -155,21 +156,24 @@ export function HomeScreen({ navigation }: Props) {
           },
         ]}
       >
-        <View style={styles.greetingContainer}>
-          <Text
-            style={[
-              theme.typography.caption,
-              { color: theme.colors.textSecondary },
-            ]}
-          >
-            {getGreeting()}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={[theme.typography.h2, { color: theme.colors.textPrimary }]}
-          >
-            Hi, {user?.firstName ?? user?.username ?? 'Player'} 👋
-          </Text>
+        <View style={styles.headerLeft}>
+          <ScorelineLogo size="sm" />
+          <View style={[styles.greetingContainer, { marginLeft: theme.spacing.sm + 4 }]}>
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.textSecondary },
+              ]}
+            >
+              {getGreeting()}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[theme.typography.h3, { color: theme.colors.textPrimary }]}
+            >
+              Hi, {user?.firstName ?? user?.username ?? 'Player'} 👋
+            </Text>
+          </View>
         </View>
 
         <View style={styles.headerActions}>
@@ -220,6 +224,57 @@ export function HomeScreen({ navigation }: Props) {
 
       <OfflineBanner visible={isOffline} />
 
+      <View
+        style={[
+          styles.sectionBar,
+          {
+            paddingHorizontal: theme.spacing.md,
+            marginBottom: theme.spacing.sm,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            theme.typography.bodySmall,
+            styles.sectionTitle,
+            { color: theme.colors.textSecondary },
+          ]}
+        >
+          Premier League · {teams.length} teams
+        </Text>
+        <View
+          style={[
+            styles.statusPill,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              borderRadius: theme.borderRadius.full,
+              paddingHorizontal: theme.spacing.sm + 2,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.statusDot,
+              {
+                backgroundColor: isOffline
+                  ? theme.colors.warning
+                  : theme.colors.success,
+              },
+            ]}
+          />
+          <Text
+            style={[
+              theme.typography.caption,
+              styles.statusText,
+              { color: theme.colors.textSecondary },
+            ]}
+          >
+            {isOffline ? 'Cached' : 'Live'}
+          </Text>
+        </View>
+      </View>
+
       {renderContent()}
     </View>
   );
@@ -234,9 +289,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   greetingContainer: {
     flex: 1,
     paddingRight: 8,
+  },
+  sectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    fontWeight: '600',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingVertical: 4,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  statusText: {
+    marginLeft: 6,
   },
   headerActions: {
     flexDirection: 'row',
