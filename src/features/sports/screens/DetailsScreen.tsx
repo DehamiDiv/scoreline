@@ -19,10 +19,11 @@ import {
   useAppSelector,
   useAppTheme,
 } from '../../../shared/hooks/reduxHooks';
-import { clearSelectedTeam, fetchTeamDetailsThunk } from '../sportsSlice';
 import { toggleFavouriteThunk } from '../../favourites/favouritesSlice';
+import { clearSelectedTeam, fetchTeamDetailsThunk } from '../sportsSlice';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Details'>;
+type DetailsTab = 'about' | 'stats';
 
 interface StatCardProps {
   iconName: string;
@@ -80,6 +81,8 @@ export function DetailsScreen({ route, navigation }: Props) {
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const [imageFailed, setImageFailed] = useState(false);
+  const [bannerFailed, setBannerFailed] = useState(false);
+  const [activeTab, setActiveTab] = useState<DetailsTab>('about');
 
   const { selectedTeam, teams, isDetailsLoading, detailsError } =
     useAppSelector(state => state.sports);
@@ -91,6 +94,7 @@ export function DetailsScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     setImageFailed(false);
+    setBannerFailed(false);
     loadDetails();
     return () => {
       dispatch(clearSelectedTeam());
@@ -249,70 +253,157 @@ export function DetailsScreen({ route, navigation }: Props) {
         </View>
       </View>
 
-      <View style={[styles.statsGrid, { marginTop: theme.spacing.md }]}>
-        <StatCard
-          iconName="flag"
-          label="Country"
-          value={team.strCountry || 'N/A'}
-        />
-        <StatCard
-          iconName="calendar"
-          label="Formed"
-          value={team.intFormedYear || 'N/A'}
-        />
-        <StatCard
-          iconName="map-pin"
-          label="Stadium"
-          value={team.strStadium || 'N/A'}
-        />
-        <StatCard
-          iconName="users"
-          label="Capacity"
-          value={
-            team.intStadiumCapacity
-              ? Number(team.intStadiumCapacity).toLocaleString()
-              : 'N/A'
-          }
-        />
-      </View>
-
       <View
         style={[
-          styles.aboutCard,
+          styles.tabRow,
           {
             backgroundColor: theme.colors.surface,
             borderColor: theme.colors.border,
-            borderRadius: theme.borderRadius.lg,
-            padding: theme.spacing.md,
+            borderRadius: theme.borderRadius.full,
             marginTop: theme.spacing.md,
           },
         ]}
       >
-        <View style={styles.aboutHeader}>
-          <AppIcon name="info" size={18} color={theme.colors.primary} />
+        <Pressable
+          onPress={() => setActiveTab('about')}
+          style={[
+            styles.tabPill,
+            activeTab === 'about'
+              ? { backgroundColor: theme.colors.primary }
+              : styles.tabPillInactive,
+            {
+              minHeight: theme.touchTarget.minSize,
+              borderRadius: theme.borderRadius.full,
+            },
+          ]}
+        >
           <Text
             style={[
-              theme.typography.h3,
-              { color: theme.colors.textPrimary, marginLeft: theme.spacing.sm },
+              theme.typography.bodySmall,
+              styles.tabText,
+              {
+                color:
+                  activeTab === 'about'
+                    ? theme.colors.primaryContrast
+                    : theme.colors.textSecondary,
+              },
             ]}
           >
             About
           </Text>
-        </View>
-        <Text
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('stats')}
           style={[
-            theme.typography.bodySmall,
-            styles.aboutText,
+            styles.tabPill,
+            activeTab === 'stats'
+              ? { backgroundColor: theme.colors.primary }
+              : styles.tabPillInactive,
             {
-              color: theme.colors.textSecondary,
-              marginTop: theme.spacing.sm,
+              minHeight: theme.touchTarget.minSize,
+              borderRadius: theme.borderRadius.full,
             },
           ]}
         >
-          {team.strDescriptionEN?.trim() ||
-            'No description available for this team.'}
-        </Text>
+          <Text
+            style={[
+              theme.typography.bodySmall,
+              styles.tabText,
+              {
+                color:
+                  activeTab === 'stats'
+                    ? theme.colors.primaryContrast
+                    : theme.colors.textSecondary,
+              },
+            ]}
+          >
+            Club Info
+          </Text>
+        </Pressable>
       </View>
+
+      {activeTab === 'about' ? (
+        <View
+          style={[
+            styles.aboutCard,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              borderRadius: theme.borderRadius.lg,
+              padding: theme.spacing.md,
+              marginTop: theme.spacing.md,
+            },
+          ]}
+        >
+          {team.strBanner && !bannerFailed ? (
+            <Image
+              source={{ uri: team.strBanner }}
+              style={[
+                styles.bannerImage,
+                {
+                  borderRadius: theme.borderRadius.md,
+                  marginBottom: theme.spacing.md,
+                },
+              ]}
+              resizeMode="cover"
+              onError={() => setBannerFailed(true)}
+            />
+          ) : null}
+
+          <View style={styles.aboutHeader}>
+            <AppIcon name="info" size={18} color={theme.colors.primary} />
+            <Text
+              style={[
+                theme.typography.h3,
+                { color: theme.colors.textPrimary, marginLeft: theme.spacing.sm },
+              ]}
+            >
+              About {team.strTeam}
+            </Text>
+          </View>
+          <Text
+            style={[
+              theme.typography.bodySmall,
+              styles.aboutText,
+              {
+                color: theme.colors.textSecondary,
+                marginTop: theme.spacing.sm,
+              },
+            ]}
+          >
+            {team.strDescriptionEN?.trim() ||
+              'No description available for this team.'}
+          </Text>
+        </View>
+      ) : (
+        <View style={[styles.statsGrid, { marginTop: theme.spacing.md }]}>
+          <StatCard
+            iconName="flag"
+            label="Country"
+            value={team.strCountry || 'N/A'}
+          />
+          <StatCard
+            iconName="calendar"
+            label="Formed"
+            value={team.intFormedYear || 'N/A'}
+          />
+          <StatCard
+            iconName="map-pin"
+            label="Stadium"
+            value={team.strStadium || 'N/A'}
+          />
+          <StatCard
+            iconName="users"
+            label="Capacity"
+            value={
+              team.intStadiumCapacity
+                ? Number(team.intStadiumCapacity).toLocaleString()
+                : 'N/A'
+            }
+          />
+        </View>
+      )}
 
       <Pressable
         onPress={() => dispatch(toggleFavouriteThunk(team))}
@@ -379,9 +470,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   heroBadgeBox: {
-    width: 84,
-    height: 84,
-    borderRadius: 20,
+    width: 88,
+    height: 88,
+    borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -397,6 +488,22 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     textAlign: 'center',
     opacity: 0.9,
+  },
+  tabRow: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    padding: 4,
+  },
+  tabPill: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tabPillInactive: {
+    backgroundColor: 'transparent',
+  },
+  tabText: {
+    fontWeight: '600',
   },
   statsGrid: {
     flexDirection: 'row',
@@ -417,6 +524,10 @@ const styles = StyleSheet.create({
   },
   aboutCard: {
     borderWidth: 1,
+  },
+  bannerImage: {
+    width: '100%',
+    height: 110,
   },
   aboutHeader: {
     flexDirection: 'row',

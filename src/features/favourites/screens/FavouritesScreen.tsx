@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../../../app/navigation/types';
+import { AppIcon } from '../../../shared/components/AppIcon';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import {
   useAppDispatch,
@@ -62,9 +63,17 @@ export function FavouritesScreen({ navigation }: Props) {
           },
         ]}
       >
-        <Text style={[theme.typography.h2, { color: theme.colors.textPrimary }]}>
-          Favourites
-        </Text>
+        <View style={styles.titleRow}>
+          <AppIcon name="heart" size={22} color={theme.colors.favourite} />
+          <Text
+            style={[
+              theme.typography.h2,
+              { color: theme.colors.textPrimary, marginLeft: theme.spacing.sm },
+            ]}
+          >
+            Favourites
+          </Text>
+        </View>
         <Text
           style={[
             theme.typography.bodySmall,
@@ -101,4 +110,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {},
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
 });
