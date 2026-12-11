@@ -17,7 +17,10 @@ Scoreline is a cross-platform React Native (TypeScript) discovery app where user
   - Caches the last loaded teams list and all favourites locally.
   - Displays a dismissible **Offline Banner** (`You are offline. Showing cached data.`) via `@react-native-community/netinfo`.
   - Automatically refreshes data when connectivity is restored.
-- **Dark Mode (Bonus):** Persisted Light/Dark theme toggle using centralized theme tokens (`colors`, `spacing`, `typography`) and Feather icons (`react-native-vector-icons/Feather`).
+- **Bonus Features (All 3 Implemented):**
+  - **Persisted Dark Mode Toggle:** Light/Dark theme switch using centralized theme tokens (`colors`, `spacing`, `typography`) and Feather icons (`react-native-vector-icons/Feather`).
+  - **Smooth Reanimated Interaction:** `AnimatedHeartButton` (`react-native-reanimated`) with a spring scale bounce animation when toggling favourites on Home and Details screens.
+  - **Component Tests:** Additional UI component tests (`__tests__/components.test.tsx`) written with `@testing-library/react-native` alongside the required Jest unit tests.
 
 ---
 
