@@ -22,6 +22,21 @@ jest.mock('@react-native-community/netinfo', () => ({
 
 jest.mock('react-native-vector-icons/Feather', () => 'Feather');
 
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: {
+      View,
+      createAnimatedComponent: Component => Component,
+    },
+    useSharedValue: initial => ({ value: initial }),
+    useAnimatedStyle: updater => updater(),
+    withSequence: (...args) => args[args.length - 1],
+    withSpring: value => value,
+  };
+});
+
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
   const insets = { top: 0, right: 0, bottom: 0, left: 0 };
