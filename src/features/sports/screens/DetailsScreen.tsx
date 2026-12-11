@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../../../app/navigation/types';
+import { AnimatedHeartButton } from '../../../shared/components/AnimatedHeartButton';
 import { AppIcon } from '../../../shared/components/AppIcon';
 import { ErrorState } from '../../../shared/components/ErrorState';
 import { LoadingState } from '../../../shared/components/LoadingState';
@@ -191,29 +192,12 @@ export function DetailsScreen({ route, navigation }: Props) {
             />
           </Pressable>
 
-          <Pressable
+          <AnimatedHeartButton
+            isFavourite={isFavourite}
             onPress={() => dispatch(toggleFavouriteThunk(team))}
-            accessibilityLabel={
-              isFavourite ? 'Remove from favourites' : 'Add to favourites'
-            }
-            style={[
-              styles.heroIconBtn,
-              {
-                minWidth: theme.touchTarget.minSize,
-                minHeight: theme.touchTarget.minSize,
-              },
-            ]}
-          >
-            <AppIcon
-              name="heart"
-              size={20}
-              color={
-                isFavourite
-                  ? theme.colors.favourite
-                  : theme.colors.primaryContrast
-              }
-            />
-          </Pressable>
+            inactiveColor={theme.colors.primaryContrast}
+            style={styles.heroIconBtn}
+          />
         </View>
 
         <View style={styles.heroCenter}>
@@ -329,6 +313,45 @@ export function DetailsScreen({ route, navigation }: Props) {
             'No description available for this team.'}
         </Text>
       </View>
+
+      <Pressable
+        onPress={() => dispatch(toggleFavouriteThunk(team))}
+        style={[
+          styles.favCtaButton,
+          {
+            backgroundColor: isFavourite
+              ? theme.colors.surface
+              : theme.colors.primary,
+            borderColor: isFavourite
+              ? theme.colors.favourite
+              : theme.colors.primary,
+            borderRadius: theme.borderRadius.md,
+            minHeight: theme.touchTarget.minSize,
+            marginTop: theme.spacing.md,
+          },
+        ]}
+      >
+        <AppIcon
+          name="heart"
+          size={18}
+          color={
+            isFavourite ? theme.colors.favourite : theme.colors.primaryContrast
+          }
+        />
+        <Text
+          style={[
+            theme.typography.button,
+            {
+              color: isFavourite
+                ? theme.colors.favourite
+                : theme.colors.primaryContrast,
+              marginLeft: theme.spacing.sm,
+            },
+          ]}
+        >
+          {isFavourite ? 'Saved in Favourites' : 'Add to Favourites'}
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -401,5 +424,11 @@ const styles = StyleSheet.create({
   },
   aboutText: {
     lineHeight: 22,
+  },
+  favCtaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
   },
 });

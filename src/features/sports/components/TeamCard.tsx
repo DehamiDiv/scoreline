@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AnimatedHeartButton } from '../../../shared/components/AnimatedHeartButton';
 import { AppIcon } from '../../../shared/components/AppIcon';
 import { useAppTheme } from '../../../shared/hooks/reduxHooks';
 import type { TeamItem } from '../types';
@@ -117,27 +118,11 @@ export function TeamCard({
       </View>
 
       {onToggleFavourite ? (
-        <Pressable
+        <AnimatedHeartButton
+          isFavourite={isFavourite}
           onPress={onToggleFavourite}
-          accessibilityLabel={
-            isFavourite ? 'Remove from favourites' : 'Add to favourites'
-          }
-          style={[
-            styles.heartButton,
-            {
-              minWidth: theme.touchTarget.minSize,
-              minHeight: theme.touchTarget.minSize,
-            },
-          ]}
-        >
-          <AppIcon
-            name="heart"
-            size={20}
-            color={
-              isFavourite ? theme.colors.favourite : theme.colors.textSecondary
-            }
-          />
-        </Pressable>
+          style={styles.heartButton}
+        />
       ) : null}
     </Pressable>
   );
