@@ -15,6 +15,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../../app/navigation/types';
 import { AppIcon } from '../../../shared/components/AppIcon';
 import { FormInput } from '../../../shared/components/FormInput';
+import { ScorelineLogo } from '../../../shared/components/ScorelineLogo';
 import {
   useAppDispatch,
   useAppSelector,
@@ -94,18 +95,7 @@ export function LoginScreen({ navigation }: Props) {
         </View>
 
         <View style={styles.brandSection}>
-          <View
-            style={[
-              styles.logoCircle,
-              { backgroundColor: theme.colors.primary },
-            ]}
-          >
-            <AppIcon
-              name="activity"
-              size={30}
-              color={theme.colors.primaryContrast}
-            />
-          </View>
+          <ScorelineLogo size="lg" />
           <Text
             style={[
               theme.typography.h1,

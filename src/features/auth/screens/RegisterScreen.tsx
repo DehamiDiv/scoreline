@@ -16,6 +16,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../../app/navigation/types';
 import { AppIcon } from '../../../shared/components/AppIcon';
 import { FormInput } from '../../../shared/components/FormInput';
+import { ScorelineLogo } from '../../../shared/components/ScorelineLogo';
 import {
   useAppDispatch,
   useAppSelector,
@@ -55,10 +56,10 @@ export function RegisterScreen({ navigation }: Props) {
   const onSubmit = async (values: RegisterFormValues) => {
     const result = await dispatch(registerThunk(values));
     if (registerThunk.fulfilled.match(result)) {
+      navigation.navigate('Login');
       Alert.alert(
         'Account created',
         'Your account was registered. Please sign in with your credentials.',
-        [{ text: 'Go to Login', onPress: () => navigation.navigate('Login') }],
       );
     }
   };
@@ -76,18 +77,7 @@ export function RegisterScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.brandSection}>
-          <View
-            style={[
-              styles.logoCircle,
-              { backgroundColor: theme.colors.primary },
-            ]}
-          >
-            <AppIcon
-              name="activity"
-              size={26}
-              color={theme.colors.primaryContrast}
-            />
-          </View>
+          <ScorelineLogo size="md" />
           <Text
             style={[
               theme.typography.h2,
@@ -221,6 +211,35 @@ export function RegisterScreen({ navigation }: Props) {
             />
           )}
         />
+
+        {authError ? (
+          <View
+            style={[
+              styles.apiErrorBox,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.error,
+                borderRadius: theme.borderRadius.md,
+                padding: theme.spacing.md,
+                marginBottom: theme.spacing.md,
+              },
+            ]}
+          >
+            <AppIcon name="alert-triangle" size={18} color={theme.colors.error} />
+            <Text
+              style={[
+                theme.typography.bodySmall,
+                styles.flex,
+                {
+                  color: theme.colors.error,
+                  marginLeft: theme.spacing.sm,
+                },
+              ]}
+            >
+              {authError}
+            </Text>
+          </View>
+        ) : null}
 
         <Pressable
           onPress={() => handleSubmit(onSubmit)()}
